@@ -33,7 +33,6 @@ npm run dev
 2. 在 GitHub 匯入此 repo 到 Vercel，於 Project Settings → Environment Variables 設定：
    - `TURSO_DATABASE_URL`、`TURSO_AUTH_TOKEN`
    - `RESEND_API_KEY`
-   - `MAIL_FROM`（需為 Resend 已驗證網域的寄件者，例如 `澄軒飲水機 <info@你的網域>`）
 3. 部署後到 `/admin/login` 建立第一位管理者。
 
 ## 目錄結構

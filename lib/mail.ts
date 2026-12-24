@@ -24,7 +24,7 @@ export async function sendMail(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.MAIL_FROM ?? "澄軒飲水機 <onboarding@resend.dev>",
+        from: "澄軒飲水機 <info@aiplab.tw>",
         to: [to],
         subject,
         html,
