@@ -145,6 +145,55 @@ export async function endEvent() {
   to("/admin", { msg: "活動已結束，首頁不再開放報名" });
 }
 
+// ---------- 報名資料（後台） ----------
+
+export async function updateRegistration(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id)) to("/admin", { error: "無效的報名資料" });
+
+  const back = `/admin/registrations/${id}`;
+  const name = str(formData, "name");
+  const email = str(formData, "email").toLowerCase();
+  const phone = str(formData, "phone");
+
+  if (!name || name.length > 50) to(back, { error: "請填寫姓名（50 字以內）" });
+  if (!isEmail(email)) to(back, { error: "請填寫正確的 Email" });
+  if (phone && !/^[0-9+\-#() ]{6,20}$/.test(phone)) to(back, { error: "電話格式不正確" });
+
+  await ensureSchema();
+  const found = await db().execute({
+    sql: "SELECT event_id FROM registrations WHERE id = ?",
+    args: [id],
+  });
+  const row = found.rows[0];
+  if (!row) to("/admin", { error: "找不到這筆報名資料" });
+
+  const dup = await db().execute({
+    sql: "SELECT 1 FROM registrations WHERE event_id = ? AND email = ? AND id != ?",
+    args: [Number(row.event_id), email, id],
+  });
+  if (dup.rows.length > 0) to(back, { error: "此 Email 已有另一筆報名" });
+
+  await db().execute({
+    sql: "UPDATE registrations SET name = ?, email = ?, phone = ? WHERE id = ?",
+    args: [name, email, phone || null, id],
+  });
+  revalidatePath("/admin");
+  to("/admin", { msg: "報名資料已更新" });
+}
+
+export async function deleteRegistration(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id)) to("/admin", { error: "無效的報名資料" });
+
+  await ensureSchema();
+  await db().execute({ sql: "DELETE FROM registrations WHERE id = ?", args: [id] });
+  revalidatePath("/admin");
+  to("/admin", { msg: "已刪除報名資料" });
+}
+
 // ---------- 管理者帳號 ----------
 
 export async function addAdmin(formData: FormData) {

@@ -2,7 +2,9 @@ import AdminNav from "@/components/AdminNav";
 import { requireAdmin } from "@/lib/auth";
 import { db, ensureSchema } from "@/lib/db";
 import { getActiveEvent } from "@/lib/events";
-import { endEvent, saveEvent } from "../actions";
+import Link from "next/link";
+import ConfirmButton from "@/components/ConfirmButton";
+import { deleteRegistration, endEvent, saveEvent } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +23,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const { msg, error } = await searchParams;
   const event = await getActiveEvent();
 
-  let registrations: { name: string; email: string; phone: string | null; created_at: string }[] = [];
+  let registrations: { id: number; name: string; email: string; phone: string | null; created_at: string }[] = [];
   if (event) {
     await ensureSchema();
     const r = await db().execute({
-      sql: "SELECT name, email, phone, created_at FROM registrations WHERE event_id = ? ORDER BY id DESC",
+      sql: "SELECT id, name, email, phone, created_at FROM registrations WHERE event_id = ? ORDER BY id DESC",
       args: [event.id],
     });
     registrations = r.rows.map((row) => ({
+      id: Number(row.id),
       name: String(row.name),
       email: String(row.email),
       phone: row.phone === null ? null : String(row.phone),
@@ -115,15 +118,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     <th>Email</th>
                     <th>電話</th>
                     <th>報名時間</th>
+                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody>
                   {registrations.map((r) => (
-                    <tr key={r.email}>
+                    <tr key={r.id}>
                       <td>{r.name}</td>
                       <td>{r.email}</td>
                       <td>{r.phone ?? ""}</td>
                       <td>{formatCreated(r.created_at)}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <Link href={`/admin/registrations/${r.id}`}>編輯</Link>
+                        <form action={deleteRegistration} style={{ display: "inline", marginLeft: 12 }}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <ConfirmButton message={`確定要刪除 ${r.name} 的報名資料嗎？`} className="link">
+                            <span style={{ color: "#c53030" }}>刪除</span>
+                          </ConfirmButton>
+                        </form>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
